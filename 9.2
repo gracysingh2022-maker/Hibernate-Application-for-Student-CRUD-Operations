@@ -1,0 +1,159 @@
+// StudentCRUDDemo.java
+package com.example.hibernate;
+
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+import org.hibernate.SessionFactory;
+import org.hibernate.cfg.Configuration;
+
+import javax.persistence.*; // For JPA annotations
+import java.util.List;
+
+// ------------------------- Student Entity -------------------------
+@Entity
+@Table(name = "students")
+class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    @Column(name = "name")
+    private String name;
+
+    @Column(name = "department")
+    private String department;
+
+    @Column(name = "email")
+    private String email;
+
+    public Student() { }
+
+    public Student(String name, String department, String email) {
+        this.name = name;
+        this.department = department;
+        this.email = email;
+    }
+
+    // Getters and Setters
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getDepartment() { return department; }
+    public void setDepartment(String department) { this.department = department; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    @Override
+    public String toString() {
+        return "Student [id=" + id + ", name=" + name +
+               ", department=" + department + ", email=" + email + "]";
+    }
+}
+
+// ------------------------- Hibernate Utility -------------------------
+class HibernateUtil {
+    private static final SessionFactory sessionFactory;
+
+    static {
+        try {
+            Configuration cfg = new Configuration();
+            cfg.configure("hibernate.cfg.xml"); // Load configuration file
+            cfg.addAnnotatedClass(Student.class);
+            sessionFactory = cfg.buildSessionFactory();
+        } catch (Throwable ex) {
+            System.err.println("SessionFactory creation failed: " + ex);
+            throw new ExceptionInInitializerError(ex);
+        }
+    }
+
+    public static SessionFactory getSessionFactory() {
+        return sessionFactory;
+    }
+}
+
+// ------------------------- CRUD Operations -------------------------
+public class StudentCRUDDemo {
+
+    public static void main(String[] args) {
+        // Create a student
+        createStudent(new Student("Riya Sharma", "Computer Science", "riya@gmail.com"));
+
+        // Read all students
+        readStudents();
+
+        // Update a student
+        updateStudent(1, "Electrical Engineering");
+
+        // Delete a student
+        deleteStudent(1);
+
+        HibernateUtil.getSessionFactory().close();
+    }
+
+    // ------------------- CREATE -------------------
+    public static void createStudent(Student student) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            session.save(student);
+            tx.commit();
+            System.out.println("✅ Student Saved: " + student);
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+        }
+    }
+
+    // ------------------- READ -------------------
+    public static void readStudents() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            List<Student> students = session.createQuery("from Student", Student.class).list();
+            System.out.println("📚 Student List:");
+            students.forEach(System.out::println);
+        }
+    }
+
+    // ------------------- UPDATE -------------------
+    public static void updateStudent(int id, String newDept) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            Student student = session.get(Student.class, id);
+            if (student != null) {
+                student.setDepartment(newDept);
+                session.update(student);
+                System.out.println("✏️ Student Updated: " + student);
+            } else {
+                System.out.println("⚠️ Student not found with ID: " + id);
+            }
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+        }
+    }
+
+    // ------------------- DELETE -------------------
+    public static void deleteStudent(int id) {
+        Transaction tx = null;
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            tx = session.beginTransaction();
+            Student student = session.get(Student.class, id);
+            if (student != null) {
+                session.delete(student);
+                System.out.println("🗑️ Student Deleted: " + student);
+            } else {
+                System.out.println("⚠️ Student not found with ID: " + id);
+            }
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+        }
+    }
+}
